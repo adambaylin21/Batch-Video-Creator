@@ -254,15 +254,11 @@
                     <section class="card">
                         <h2><i class="fas fa-microphone"></i> Processing Mode</h2>
                         <div class="form-group">
-                            <label>Select Processing Mode</label>
-                            <div class="mode-selector">
-                                <label class="mode-option">
-                                    <input type="radio" name="voice-mode" value="single" checked> Single File
-                                </label>
-                                <label class="mode-option">
-                                    <input type="radio" name="voice-mode" value="batch"> Batch Processing
-                                </label>
-                            </div>
+                            <label for="voice-mode-select" class="block text-sm font-medium text-gray-700 mb-2">Select Processing Mode</label>
+                            <select id="voice-mode-select" name="voice-mode" class="form-select" onchange="toggleVoiceMode(this.value)">
+                                <option value="single" selected>Single File</option>
+                                <option value="batch">Batch Processing</option>
+                            </select>
                         </div>
                     </section>
                     
@@ -347,7 +343,7 @@
                             <input type="text" id="output-folder-path-voice" placeholder="Example: /Users/username/Desktop/outputs">
                             <small>Enter the full path where you want to save the output video(s)</small>
                         </div>
-                        <button id="process-voice-btn"><i class="fas fa-play"></i> Process Video</button>
+                        <button id="process-voice-btn"><i class="fas fa-play"></i> Process</button>
                     </section>
                     
                     <!-- File Info Section (for single mode) -->

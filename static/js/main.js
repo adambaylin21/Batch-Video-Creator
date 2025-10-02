@@ -87,28 +87,27 @@ const voiceResultsSection = document.getElementById('voice-results-section');
 const voiceDownloadLink = document.getElementById('voice-download-link');
 
 // Voice Adder Batch Mode elements
-const voiceModeSingle = document.getElementById('voice-mode-single');
-const voiceModeBatch = document.getElementById('voice-mode-batch');
 const voiceSingleSection = document.getElementById('voice-single-section');
 const voiceBatchSection = document.getElementById('voice-batch-section');
-const scanVoiceBatchBtn = document.getElementById('scan-voice-batch-btn');
+const scanVoiceBatchBtn = document.getElementById('scan-voice-folders-btn');
 const voiceVideoFolderPathInput = document.getElementById('voice-video-folder-path');
 const voiceAudioFolderPathInput = document.getElementById('voice-audio-folder-path');
-const voiceOutputBatchFolderPathInput = document.getElementById('voice-output-batch-folder-path');
-const voiceBatchOriginalAudioVolumeInput = document.getElementById('voice-batch-original-audio-volume');
-const voiceBatchVolumeValueSpan = document.getElementById('voice-batch-volume-value');
+const voiceOutputBatchFolderPathInput = document.getElementById('output-folder-path-voice');
+const voiceBatchOriginalAudioVolumeInput = document.getElementById('original-audio-volume');
+const voiceBatchVolumeValueSpan = document.getElementById('volume-value');
 const voiceBatchFileListSection = document.getElementById('voice-batch-file-list-section');
-const voiceVideoCountBatch = document.getElementById('voice-video-count-batch');
-const voiceAudioCountBatch = document.getElementById('voice-audio-count-batch');
-const voiceVideoListBatch = document.getElementById('voice-video-list-batch');
-const voiceAudioListBatch = document.getElementById('voice-audio-list-batch');
-const processVoiceBatchBtn = document.getElementById('process-voice-batch-btn');
-const voiceBatchProgressSection = document.getElementById('voice-batch-progress-section');
-const voiceBatchProgressFill = document.querySelector('.progress-fill-voice-batch');
-const voiceBatchProgressText = document.querySelector('.progress-text-voice-batch');
-const voiceBatchStatusMessage = document.getElementById('voice-batch-status-message');
-const voiceBatchResultsSection = document.getElementById('voice-batch-results-section');
-const voiceBatchDownloadLinks = document.getElementById('voice-batch-download-links');
+const voiceVideoCountBatch = document.getElementById('voice-video-count');
+const voiceAudioCountBatch = document.getElementById('voice-audio-count');
+const voicePairsCountBatch = document.getElementById('voice-pairs-count');
+const voiceVideoListBatch = document.getElementById('voice-video-list');
+const voiceAudioListBatch = document.getElementById('voice-audio-list');
+const processVoiceBatchBtn = document.getElementById('process-voice-btn');
+const voiceBatchProgressSection = document.getElementById('voice-progress-section');
+const voiceBatchProgressFill = document.querySelector('.progress-fill-voice');
+const voiceBatchProgressText = document.querySelector('.progress-text-voice');
+const voiceBatchStatusMessage = document.getElementById('voice-status-message');
+const voiceBatchResultsSection = document.getElementById('voice-results-section');
+const voiceBatchDownloadLinks = document.getElementById('voice-download-link');
 
 // Event Listeners
 // Tab switching
@@ -183,11 +182,11 @@ originalAudioVolumeInput.addEventListener('input', updateVolumeValue);
 processVoiceBtn.addEventListener('click', startVoiceProcessing);
 
 // Voice Adder Batch Mode event listeners
-voiceModeSingle.addEventListener('change', handleVoiceModeChange);
-voiceModeBatch.addEventListener('change', handleVoiceModeChange);
+const voiceModeSelect = document.getElementById('voice-mode-select');
+voiceModeSelect.addEventListener('change', toggleVoiceMode);
 scanVoiceBatchBtn.addEventListener('click', scanVoiceBatchFolders);
-voiceBatchOriginalAudioVolumeInput.addEventListener('input', updateVoiceBatchVolumeValue);
-processVoiceBatchBtn.addEventListener('click', startVoiceBatchProcessing);
+originalAudioVolumeInput.addEventListener('input', updateVolumeValue);
+// Note: We already have an event listener for processVoiceBtn on line 183
 
 // Functions
 async function browseInputFolder() {
@@ -1018,59 +1017,66 @@ function formatFileSize(bytes) {
 }
 
 async function startVoiceProcessing() {
-    const videoFile = voiceVideoFileInput.files[0];
-    const audioFile = voiceAudioFileInput.files[0];
-    const outputFolderPath = outputFolderPathVoiceInput.value.trim();
-    const originalAudioVolume = parseInt(originalAudioVolumeInput.value);
+    const selectedMode = document.getElementById('voice-mode-select').value;
     
-    if (!videoFile) {
-        alert('Please select a video file');
-        return;
-    }
-    
-    if (!audioFile) {
-        alert('Please select a voice audio file');
-        return;
-    }
-    
-    if (!outputFolderPath) {
-        alert('Please select an output folder');
-        return;
-    }
-    
-    processVoiceBtn.disabled = true;
-    processVoiceBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
-    
-    showVoiceProgressSection();
-    updateVoiceProgress(0, 'Starting processing...');
-    
-    try {
-        const formData = new FormData();
-        formData.append('video_file', videoFile);
-        formData.append('audio_file', audioFile);
-        formData.append('output_folder_path', outputFolderPath);
-        formData.append('original_audio_volume', originalAudioVolume);
+    if (selectedMode === 'single') {
+        const videoFile = voiceVideoFileInput.files[0];
+        const audioFile = voiceAudioFileInput.files[0];
+        const outputFolderPath = outputFolderPathVoiceInput.value.trim();
+        const originalAudioVolume = parseInt(originalAudioVolumeInput.value);
         
-        const response = await fetch(`${API_BASE}/api/process-voice-adder`, {
-            method: 'POST',
-            body: formData,
-        });
-        
-        const data = await response.json();
-        
-        if (response.ok) {
-            currentVoiceBatchId = data.batch_id;
-            pollVoiceStatus();
-        } else {
-            alert('Error: ' + data.error);
-            hideVoiceProgressSection();
+        if (!videoFile) {
+            alert('Please select a video file');
+            return;
         }
-    } catch (error) {
-        alert('Network error: ' + error.message);
-        hideVoiceProgressSection();
-    } finally {
-        processVoiceBtn.disabled = false;
-        processVoiceBtn.innerHTML = '<i class="fas fa-play"></i> Process Video';
+        
+        if (!audioFile) {
+            alert('Please select a voice audio file');
+            return;
+        }
+        
+        if (!outputFolderPath) {
+            alert('Please select an output folder');
+            return;
+        }
+        
+        processVoiceBtn.disabled = true;
+        processVoiceBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+        
+        showVoiceProgressSection();
+        updateVoiceProgress(0, 'Starting processing...');
+        
+        try {
+            const formData = new FormData();
+            formData.append('video_file', videoFile);
+            formData.append('audio_file', audioFile);
+            formData.append('output_folder_path', outputFolderPath);
+            formData.append('original_audio_volume', originalAudioVolume);
+            
+            const response = await fetch(`${API_BASE}/api/process-voice-adder`, {
+                method: 'POST',
+                body: formData,
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                currentVoiceBatchId = data.batch_id;
+                pollVoiceStatus();
+            } else {
+                alert('Error: ' + data.error);
+                hideVoiceProgressSection();
+            }
+        } catch (error) {
+            alert('Network error: ' + error.message);
+            hideVoiceProgressSection();
+        } finally {
+            processVoiceBtn.disabled = false;
+            processVoiceBtn.innerHTML = '<i class="fas fa-play"></i> Process';
+        }
+    } else {
+        // Batch mode
+        startVoiceBatchProcessing();
     }
 }
 
@@ -1135,8 +1141,8 @@ function showVoiceResult(filename) {
 }
 
 // Voice Adder Batch Mode Functions
-function handleVoiceModeChange() {
-    if (voiceModeSingle.checked) {
+function toggleVoiceMode(mode) {
+    if (mode === 'single') {
         voiceSingleSection.classList.remove('hidden');
         voiceBatchSection.classList.add('hidden');
     } else {
@@ -1145,9 +1151,7 @@ function handleVoiceModeChange() {
     }
 }
 
-function updateVoiceBatchVolumeValue() {
-    voiceBatchVolumeValueSpan.textContent = `${voiceBatchOriginalAudioVolumeInput.value}%`;
-}
+// This function is no longer needed as we're using the shared updateVolumeValue function
 
 async function scanVoiceBatchFolders() {
     const videoFolderPath = voiceVideoFolderPathInput.value.trim();
@@ -1207,6 +1211,7 @@ function displayVoiceBatchFiles(videos, audios) {
     
     voiceVideoCountBatch.innerHTML = `Found ${videos.length} videos <span class="file-count-badge">${minCount} will be processed</span>`;
     voiceAudioCountBatch.innerHTML = `Found ${audios.length} audio files <span class="file-count-badge">${minCount} will be processed</span>`;
+    voicePairsCountBatch.innerHTML = `Will create ${minCount} video pairs`;
     
     // Display videos with indicators for which ones will be processed
     voiceVideoListBatch.innerHTML = videos.map((video, index) => `
@@ -1243,8 +1248,8 @@ function showVoiceBatchProcessSection() {
 async function startVoiceBatchProcessing() {
     const videoFolderPath = voiceVideoFolderPathInput.value.trim();
     const audioFolderPath = voiceAudioFolderPathInput.value.trim();
-    const outputFolderPath = voiceOutputBatchFolderPathInput.value.trim();
-    const originalAudioVolume = parseInt(voiceBatchOriginalAudioVolumeInput.value);
+    const outputFolderPath = outputFolderPathVoiceInput.value.trim();
+    const originalAudioVolume = parseInt(originalAudioVolumeInput.value);
     
     if (!videoFolderPath) {
         alert('Please select a video folder first');
@@ -1261,11 +1266,11 @@ async function startVoiceBatchProcessing() {
         return;
     }
     
-    processVoiceBatchBtn.disabled = true;
-    processVoiceBatchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    processVoiceBtn.disabled = true;
+    processVoiceBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
     
-    showVoiceBatchProgressSection();
-    updateVoiceBatchProgress(0, 'Starting batch processing...');
+    showVoiceProgressSection();
+    updateVoiceProgress(0, 'Starting batch processing...');
     
     try {
         const response = await fetch(`${API_BASE}/api/process-voice-batch`, {
@@ -1285,34 +1290,21 @@ async function startVoiceBatchProcessing() {
         
         if (response.ok) {
             currentVoiceBatchId = data.batch_id;
-            pollVoiceBatchStatus();
+            pollVoiceStatus();
         } else {
             alert('Error: ' + data.error);
-            hideVoiceBatchProgressSection();
+            hideVoiceProgressSection();
         }
     } catch (error) {
         alert('Network error: ' + error.message);
-        hideVoiceBatchProgressSection();
+        hideVoiceProgressSection();
     } finally {
-        processVoiceBatchBtn.disabled = false;
-        processVoiceBatchBtn.innerHTML = '<i class="fas fa-play"></i> Start Batch Processing';
+        processVoiceBtn.disabled = false;
+        processVoiceBtn.innerHTML = '<i class="fas fa-play"></i> Process';
     }
 }
 
-function showVoiceBatchProgressSection() {
-    voiceBatchProgressSection.classList.remove('hidden');
-    voiceBatchResultsSection.classList.add('hidden');
-}
-
-function hideVoiceBatchProgressSection() {
-    voiceBatchProgressSection.classList.add('hidden');
-}
-
-function updateVoiceBatchProgress(percent, message) {
-    voiceBatchProgressFill.style.width = `${percent}%`;
-    voiceBatchProgressText.textContent = `${percent}%`;
-    voiceBatchStatusMessage.textContent = message;
-}
+// These functions are no longer needed as we're using the shared functions
 
 async function pollVoiceBatchStatus() {
     if (voiceStatusInterval) {
@@ -1325,7 +1317,7 @@ async function pollVoiceBatchStatus() {
             const data = await response.json();
             
             if (response.ok) {
-                updateVoiceBatchProgress(data.progress || 0, data.message || data.status);
+                updateVoiceProgress(data.progress || 0, data.message || data.status);
                 
                 if (data.status === 'completed') {
                     clearInterval(voiceStatusInterval);
@@ -1333,23 +1325,23 @@ async function pollVoiceBatchStatus() {
                 } else if (data.status === 'error') {
                     clearInterval(voiceStatusInterval);
                     alert('Processing error: ' + data.error);
-                    hideVoiceBatchProgressSection();
+                    hideVoiceProgressSection();
                 }
             } else {
                 clearInterval(voiceStatusInterval);
                 alert('Status error: ' + data.error);
-                hideVoiceBatchProgressSection();
+                hideVoiceProgressSection();
             }
         } catch (error) {
             clearInterval(voiceStatusInterval);
             alert('Network error: ' + error.message);
-            hideVoiceBatchProgressSection();
+            hideVoiceProgressSection();
         }
     }, 2000);
 }
 
 function showVoiceBatchResults(outputs) {
-    voiceBatchDownloadLinks.innerHTML = outputs.map(filename => `
+    voiceDownloadLink.innerHTML = outputs.map(filename => `
         <div class="download-item">
             <a href="${API_BASE}/api/download/${currentVoiceBatchId}/${filename}" download>
                 <i class="fas fa-download"></i>
@@ -1358,7 +1350,7 @@ function showVoiceBatchResults(outputs) {
         </div>
     `).join('');
     
-    voiceBatchResultsSection.classList.remove('hidden');
+    voiceResultsSection.classList.remove('hidden');
 }
 
 // Settings panel functions
@@ -1471,4 +1463,5 @@ async function refreshSystemInfo() {
 // Initialize video duration description on page load
 document.addEventListener('DOMContentLoaded', function() {
     updateVideoDurationDescription();
+    toggleVoiceMode('single');
 });
